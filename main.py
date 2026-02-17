@@ -4,6 +4,8 @@ import pins
 import config
 from pins import STATUS_LED, PB1, PB2, PB3, PB4, PB5, PMP01, VLV01, VLV02
 from timer import OnOffPulser, TONTimer
+from ui_oled import init_oled, SimpleMenu, ui_task
+from ui_setup import start_ui
 
 # =========================
 # TAGS (PLC-style memory)
@@ -164,14 +166,18 @@ async def plc_scan_task():
         # It only updates PMP01_PULSE_CMD, which a later rung can use
         # to conditionally run PMP01.
         # -------------------------
-        PMP01_PULSE_CMD = PMP01_pulser.update((not flush) and (not cleaning))
+        PMP01_PULSE_CMD = PMP01_pulser.update(
+            (not flush) and (not cleaning),
+            on_s=config.PMP01_ON_TIME,
+            off_s=config.PMP01_OFF_TIME
+        )
 
 
         # -------------------------
         # RUNG 14
         # When smallFill is TRUE, enable smallFill_TMR, else disable
         # -------------------------
-        smallFill_TMR_DN = smallFill_TMR.update(smallFill)
+        smallFill_TMR_DN = smallFill_TMR.update(smallFill, preset_s=config.SMALL_FILL_TIME)
         if smallFill_TMR_DN:
             smallFill = False
 
@@ -180,7 +186,7 @@ async def plc_scan_task():
         # RUNG 15
         # When largeFill is TRUE, enable largeFill_TMR, else disable
         # -------------------------
-        largeFill_TMR_DN = largeFill_TMR.update(largeFill)
+        largeFill_TMR_DN      = largeFill_TMR.update(largeFill, preset_s=config.LARGE_FILL_TIME)
         if largeFill_TMR_DN:
             largeFill = False
 
@@ -189,7 +195,7 @@ async def plc_scan_task():
         # RUNG 16
         # When flush is TRUE, enable flush_TMR, else disable
         # -------------------------
-        flush_TMR_DN = flush_TMR.update(flush)
+        flush_TMR_DN          = flush_TMR.update(flush, preset_s=config.FLUSH_TIME)
 
 
         # -------------------------
@@ -210,14 +216,14 @@ async def plc_scan_task():
             or largeFill_TMR_DN
             or flush_TMR_DN
         )
-        unlatchButtons_TMR_DN = unlatchButtons_TMR.update(unlatch_enable)
+        unlatchButtons_TMR_DN = unlatchButtons_TMR.update(unlatch_enable, preset_s=config.UNLATCH_TIME)
 
 
         # -------------------------
         # RUNG 25
         # If cleaning is TRUE, enable cleaningTimer, else disable
         # -------------------------
-        cleaningTimer_DN = cleaningTimer.update(cleaning)
+        cleaningTimer_DN      = cleaningTimer.update(cleaning, preset_s=config.CLEANING_TIME)
 
 
         # -------------------------
@@ -232,7 +238,7 @@ async def plc_scan_task():
         # RUNG 28
         # If cleaning is TRUE, enable cleaningTimer2, else disable
         # -------------------------
-        cleaningTimer2_DN = cleaningTimer2.update(cleaning)
+        cleaningTimer2_DN     = cleaningTimer2.update(cleaning, preset_s=config.CLEANING_OFF_TIME)
 
 
         # -------------------------
@@ -241,7 +247,7 @@ async def plc_scan_task():
         # else turn both OFF
         # -------------------------
         t3_enable = cleaning and cleaningTimer2_DN
-        cleaningTimer3_DN = cleaningTimer3.update(t3_enable)
+        cleaningTimer3_DN     = cleaningTimer3.update(t3_enable, preset_s=config.CLEANING_ON_TIME)
 
         if t3_enable:
             Cleaning_VLV01 = True
@@ -336,6 +342,7 @@ async def pin0_toggle_task():
 # MAIN
 # =========================
 async def main():
+    start_ui()
     uasyncio.create_task(pin0_toggle_task())
     uasyncio.create_task(led_blink_task())
     uasyncio.create_task(plc_scan_task())

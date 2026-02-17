@@ -2,6 +2,7 @@
 
 import time
 
+
 class OnOffPulser:
     def __init__(self, on_s=10, off_s=60, start_on=True):
         self.on_ms = int(on_s * 1000)
@@ -21,7 +22,7 @@ class OnOffPulser:
         self._phase_on = self.start_on
         self._t0 = None
 
-    def update(self, enable: bool) -> bool:
+    def update(self, enable, on_s=None, off_s=None):
         # If not enabled: output off and reset timing so it restarts cleanly
         if not enable:
             self.reset()
@@ -31,6 +32,9 @@ class OnOffPulser:
 
         # First time entering enabled mode
         if self._t0 is None:
+            # latch new times at start (optional)
+            if (on_s is not None) or (off_s is not None):
+                self.set_times(on_s=on_s, off_s=off_s)
             self._t0 = now
 
         # Choose preset based on current phase
@@ -39,20 +43,24 @@ class OnOffPulser:
         # Has this phase elapsed?
         if time.ticks_diff(now, self._t0) >= preset:
             self._phase_on = not self._phase_on
+
+            # refresh times at each phase boundary (optional, but very useful)
+            if (on_s is not None) or (off_s is not None):
+                self.set_times(on_s=on_s, off_s=off_s)
+
             self._t0 = now
 
-        # Output is True only during ON phase
         return self._phase_on
-    
-    
+
+
 class TONTimer:
     """
     PLC-style TON (On-Delay) timer.
 
     Behaviour:
-    - When EN becomes True → start timing.
-    - When elapsed time >= preset → DN becomes True.
-    - When EN becomes False → timer resets (DN=False).
+    - When EN becomes True -> start timing.
+    - When elapsed time >= preset -> DN becomes True.
+    - When EN becomes False -> timer resets (DN=False).
     """
 
     def __init__(self, preset_s=5.0):
@@ -67,24 +75,26 @@ class TONTimer:
         self._start_ms = None
         self.dn = False
 
-    def update(self, en: bool) -> bool:
+    def update(self, en, preset_s=None):
         """
         Call this every scan.
+        If preset_s is provided, it will be applied only when the timer STARTS
+        (i.e. when EN first becomes True). This is PLC-ish and avoids mid-run jumps.
         Returns DN (done bit).
         """
-
         if not en:
-            # Reset when enable goes false
             self.reset()
             return self.dn
 
         now = time.ticks_ms()
 
-        # First time enable becomes True
+        # First time enable becomes True (timer starts)
         if self._start_ms is None:
+            # Latch preset at start (optional)
+            if preset_s is not None:
+                self.set_preset(preset_s)
             self._start_ms = now
 
-        # Check elapsed time
         elapsed = time.ticks_diff(now, self._start_ms)
 
         if elapsed >= self.preset_ms:

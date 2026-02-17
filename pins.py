@@ -19,11 +19,11 @@ pin12 = Pin(12, Pin.OUT)
 pin13 = Pin(13, Pin.OUT)
 pin14 = Pin(14, Pin.OUT)
 pin15 = Pin(15, Pin.OUT)
-pin16 = Pin(16, Pin.OUT)
-pin17 = Pin(17, Pin.OUT)
-pin18 = Pin(18, Pin.OUT)
-pin19 = Pin(19, Pin.OUT)
-pin20 = Pin(20, Pin.OUT)
+pin16 = Pin(16, Pin.IN, Pin.PULL_UP) # "Left" Button
+pin17 = Pin(17, Pin.IN, Pin.PULL_UP) # "Up" Button
+pin18 = Pin(18, Pin.IN, Pin.PULL_UP) # "Right" Button
+pin19 = Pin(19, Pin.IN, Pin.PULL_UP) # "Bottom" Button
+pin20 = Pin(20, Pin.IN, Pin.PULL_UP) # "Enter" Button
 buzzer = PWM(Pin(21))
 # pin21 = Pin(21, Pin.OUT) # This pin is used for the buzzer with PWM, so we won't define it as a regular digital output.
 pin22 = Pin(22, Pin.OUT)
@@ -31,8 +31,8 @@ pin22 = Pin(22, Pin.OUT)
 # pin23 = Pin(23, Pin.IN, Pin.PULL_UP)
 # pin24 = Pin(24, Pin.OUT)
 # pin25 = Pin(25, Pin.OUT)
-pin26 = Pin(26, Pin.OUT)
-pin27 = Pin(27, Pin.IN, Pin.PULL_DOWN) # example: input with pull-down (reads 0 when not connected, 1 when powered)
+# pin26 = Pin(26, Pin.OUT) # currently used for display
+# pin27 = Pin(27, Pin.IN, Pin.PULL_DOWN) # example: input with pull-down (reads 0 when not connected, 1 when powered) # currently used for display
 pin28 = Pin(28, Pin.IN, Pin.PULL_UP) # example: input with pull-up (reads 1 when not connected, 0 when grounded)
 
 # give extra names for our specific application
